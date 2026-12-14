@@ -10,16 +10,47 @@ Data Management.
 Built on [Febrl 3](https://recordlinkage.readthedocs.io/) (5,000 synthetic
 Australian person records over 2,000 true entities), with
 [Splink](https://moj-analytical-services.github.io/splink/) for probabilistic
-matching and DuckDB for storage.
+matching (planned, Phase 4) and DuckDB for storage.
 
-> **Status: Phase 3 (baseline and blocking) closed with owner sign-off; Phase 4 (probabilistic matching) is current.** This README is a placeholder.
-> Results, the approach diagram, and limitations land in Phase 7. The plan is in
-> [`project-1-entity-resolution-roadmap.md`](project-1-entity-resolution-roadmap.md);
-> every rule will be written in plain English in `RULEBOOK.md`.
+> **Status: Phases 0-3 done (profiling, data quality, standardization, baseline
+> and blocking). Phase 4 (probabilistic matching) is next and not started, so
+> probabilistic matching and golden records are not built yet.** The
+> plan is in [`project-1-entity-resolution-roadmap.md`](project-1-entity-resolution-roadmap.md);
+> the rules are written in plain English in [`RULEBOOK.md`](RULEBOOK.md).
 
 ## Results
 
-[TBD] — no numbers are published until the pipeline has measured them.
+Measured by `python run_pipeline.py` on Febrl 3. There are 12,497,500 possible
+record pairs, and 6,538 of them are true duplicates.
+
+**Deterministic baseline** (two records match when every listed field is equal):
+
+| Fields that must match | Precision | Recall | F1 |
+|---|---|---|---|
+| Surname, date of birth, postcode | 100% | 37.1% | 0.54 |
+| Surname, date of birth | 100% | 47.5% | 0.64 |
+| Date of birth, postcode | 100% | 66.4% | 0.80 |
+
+Exact rules make no false matches here, but miss at least a third of the
+duplicates. That is the gap probabilistic matching has to close.
+
+**Blocking** (which pairs are worth comparing at all), union of four rules:
+
+| Measure | Result |
+|---|---|
+| Candidate pairs | 41,057 |
+| Comparisons avoided (reduction ratio) | 99.67% |
+| True duplicate pairs kept (pair completeness) | 99.59%, against a 99% target |
+
+**Limits**
+
+- Febrl 3 is synthetic, so these figures don't show how the rules would do on
+  real customer data.
+- There is no held-out set: the blocking rules were chosen after seeing pair
+  completeness on all 5,000 records.
+- 1,279 records (26%) are flagged as aged 100 or over at the fixed reference
+  date. How the synthetic birth dates were generated is the likely cause; this
+  has not been confirmed.
 
 ## How to run
 
