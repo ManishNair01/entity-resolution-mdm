@@ -1,0 +1,10 @@
+# Synthetic scenarios, not estimates of real-world error rates.
+split_seed: 42
+perturbation_seed: 20261004
+prior_recall: 0.4
+dob_offsets_days: [-7, -3, -1, 1, 3, 7]
+scenarios:
+  - {id: clean, missing_rate: 0.0, name_typo_rate: 0.0, dob_shift_rate: 0.0, identifier_error_rate: 0.0}
+  - {id: mild, missing_rate: 0.02, name_typo_rate: 0.05, dob_shift_rate: 0.05, identifier_error_rate: 0.05}
+  - {id: moderate, missing_rate: 0.05, name_typo_rate: 0.15, dob_shift_rate: 0.15, identifier_error_rate: 0.15}
+  - {id: severe, missing_rate: 0.10, name_typo_rate: 0.30, dob_shift_rate: 0.30, identifier_error_rate: 0.30}

@@ -1,0 +1,4 @@
+# Fixed before running: vary entity assignment only, not model settings.
+split_seeds: [42, 43, 44, 45, 46]
+prior_recall: 0.4
+summary_threshold: 0.5

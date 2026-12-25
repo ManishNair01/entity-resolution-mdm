@@ -4,7 +4,7 @@ Things the agent needs from the owner, and the decisions already made. The agent
 adds to this file whenever it hits a choice that belongs to the owner
 (`AGENTS.md`, "Owner-owned decisions"), or makes an assumption to keep moving.
 
-**Owner:** Manish Manoj Nair · **Last updated:** 2026-10-02 (RULEBOOK section 1 confirmed; Phase 3 closed with owner sign-off; Phase 4 current; modeling choices open)
+**Owner:** Manish Manoj Nair · **Last updated:** 2026-10-23 (DOB comparison levels confirmed; Phase 4 owner items still open, item 26)
 
 - **Open** — waiting on you. The agent has assumed something in the meantime;
   each entry says what.
@@ -15,7 +15,58 @@ adds to this file whenever it hits a choice that belongs to the owner
 
 ## Open
 
-### 18. Phase 4 modeling decisions before implementation
+### 26. What the owner still has to state or write before Phase 4 closes — 2026-10-14
+
+The adopted settings produced the first main-model results (`reports/model_evaluation.md`).
+The agent changed no setting after seeing them. These are the owner's, and none of them
+can be filled in by the agent:
+
+1. **Error analysis, owner-written, in `reports/model_error_analysis.md`.** The report
+   embeds that file verbatim and shows `[TBD]` until it exists. The roadmap needs one
+   false positive and one false negative from the *main* model; item 24's packet covers
+   the experimental model. Picking the pairs needs ground truth, so it belongs in
+   `evaluate.py` or an experiments-style script. The owner did not answer item 18's
+   question 7, so nothing was added. If the owner asks, the agent can write a stub or an
+   implementation; `model.waterfall(db_path, [(id_l, id_r)], out_path)` already draws the
+   charts for named pairs. If a threshold shows no false positive, say so; do not
+   manufacture one.
+2. **State the reasoning for the assumed recall of 0.4 as a prior belief.** It is close
+   to the recall the Phase 3 baseline later measured for the same three-field rule, so
+   it needs a stated basis that does not come from labels (hard rule 1). The sensitivity
+   runs at 0.2 and 0.6 in item 19 belong in that answer.
+3. **State why only five fields are compared** (address, suburb and state are out) and
+   whether 1,000,000 sampled pairs is enough. Item 19 records that Splink warned the
+   budget may be too small, and no increase was approved.
+4. **Review `src/model.py` line by line** (roadmap section 10.1) and **explain m, u,
+   match weight and term-frequency adjustment without notes** (Phase 4 acceptance).
+5. **Decide where `experiments/` and its four test files go.** They are untracked and
+   not part of the pipeline, but `pytest` collects the tests.
+6. **Advance `AGENTS.md` to Phase 5** only after the above, as only the owner does.
+
+Read the evaluation scope before quoting a number. The model is trained without labels
+on all 5,000 records and scored on the same records; that is not a held-out estimate.
+The levels and cutoffs were chosen in an experiment that scored labelled held-out
+splits (item 19). Febrl is synthetic.
+
+### 24. Owner explanations for experimental error examples
+
+The owner authorised continuing with the proposed error analysis. The agent
+prepared evidence and waterfall charts under experiments/tree_comparison/error_outputs
+and a review packet in error_review.md. Owner explanation sections remain [TBD].
+The fixed seed-42 model has no test false positives at cutoff 0.5, so the packet
+uses an explicitly in-sample training false positive instead of fabricating one.
+The test examples separate a scored false negative with identifier/DOB disagreement
+from a true pair excluded by blocking. Retrospective scoring of the blocked pair
+does not mean normal candidate prediction saw it. Model settings are unchanged.
+Main Phase 4 closure and its owner-written interpretation remain outstanding.
+
+### 18. Phase 4 modeling decisions before implementation — settings resolved 2026-10-14
+
+**Resolved 2026-10-14:** the owner said "adopt it" to
+`experiments/tree_comparison/model.yaml`, and `config/model.yaml` now holds those values
+unchanged (see Decided). Slots 1–6 below are answered. Slot 7, where the error-pair
+selector lives, was not answered, and what the owner still has to state or write is
+item 26. The text below is kept as the record of what was asked.
 
 Phase 4 became current after the owner's Phase 3 closure sign-off on 2026-10-02.
 Still needed: fields and comparisons, comparison levels and similarity cutoffs,
@@ -23,6 +74,50 @@ term-frequency adjustments, prior-estimation settings, random-sampling settings
 and fixed seeds, and EM training blocking rules. These are distinct from the
 approved Phase 3 candidate-generation blocks. The working plan lists the
 implementation and evaluation steps; no modeling defaults have been assumed.
+
+**Update 2026-10-03.** The agent built the decision-neutral wiring (`src/model.py`,
+`tests/test_model.py`) and an empty skeleton, `config/model.yaml`, with one slot per
+decision below. `src/model.py` refuses to run while any slot is empty and the pipeline
+does not call it yet, so no model has been trained on the real data and no Phase 4
+number exists. Splink 4.0.17's API was checked against the installed package first
+(the calls are listed in the `src/model.py` docstring). What it needs from you, by
+slot:
+
+1. **`comparisons`: which fields, and the levels of each.** `matching_customers`
+   offers `given_name_std`, `surname_std`, `address_1_std`, `address_2_std`,
+   `suburb_std`, `state_std`, `date_of_birth_std`, `postcode_std` and
+   `soc_sec_id_std`. There is no `street_number_std`: that field is not standardized
+   in Phase 2, so it cannot be compared without a Phase 2 decision. Each level is one
+   of `null_level`, `exact_match`, `jaro_winkler`, `jaro`, `jaccard`, `levenshtein`,
+   `damerau_levenshtein`, `absolute_date_difference` or `else_level`, with the cutoff
+   where the type takes one. `date_of_birth_std` is text (`%Y-%m-%d`), so a date level
+   needs `input_is_string: true` and a `datetime_format`.
+2. **Term-frequency adjustment:** which fields, set per field on its `exact_match`
+   level. The roadmap requires at least one.
+3. **`prior`:** the deterministic rules that estimate the probability two random
+   records match, and the **recall you assume those rules have**. Splink scales the
+   observed count up by that recall, so it is a belief you state and defend. It must not
+   be read off `evaluate.py` or the Phase 3 baseline results, which would use labels to
+   set a model parameter (`AGENTS.md` hard rule 1).
+4. **`u_estimation`:** `max_pairs` (the full population is 12,497,500 pairs, per
+   `blocking.full_pair_count`) and a fixed `seed`.
+5. **`em`:** at least two blocking rules, `convergence` and `max_iterations`. Splink does
+   not estimate a field's m-probabilities in a session whose blocking rule uses that
+   field, so each compared field must be left out of at least one rule; the loader
+   refuses a configuration that breaks this.
+6. **`thresholds`:** the match probabilities at which Phase 4 reports precision and
+   recall (a pair counts as a match at or above the value). These are evaluation
+   points, not the Phase 5 thresholds.
+7. **Error analysis.** Picking one false positive and one false negative needs ground
+   truth, so the selection has to be a function in `evaluate.py`, which the agent does
+   not edit unless asked. `model.waterfall(db_path, [(id_l, id_r)], out_path)` draws the
+   waterfall chart for pairs you name. Say if you want a stub or an implementation of
+   the selector in `evaluate.py`.
+
+*Assumed while building the wiring, overrule any of them (also listed under
+"Assumptions recorded in code"):* output locations; Splink's own defaults for
+everything the config does not name. (The stage was wired into `run_pipeline.py` on
+2026-10-14, with the guard fixture redirect.)
 
 
 ### 11. What does the stricter verification process do for extreme ages?
@@ -296,15 +391,133 @@ later-phase scope change was introduced. Existing guard tests were unchanged.
 The configured completeness target is currently checked during acceptance,
 not enforced as an automatic pipeline failure; this is a disclosed limitation,
 not a new policy decision. Owner sign-off and the phase update are now complete.
-The changes were committed in the Phase 3 close-out PR on 2026-10-02. No Phase 4
-implementation has started.
+The changes were committed in the Phase 3 close-out PR on 2026-10-02.
+
+**Phase 4 — probabilistic matching.** Started 2026-10-03; settings adopted and the
+pipeline run on 2026-10-14. The model stage, its evaluation and
+`reports/model_evaluation.md` are in `run_pipeline.py`, two full runs gave
+byte-identical tables, metrics, model JSON, report and charts, and the full test suite
+and both guard tests passed. The measured results are in `reports/metrics.json` and
+`reports/model_evaluation.md`; this ledger does not repeat them. Phase 4 is **not
+closed**: the acceptance checks that are the owner's (error analysis, explaining m, u,
+match weight and term-frequency adjustment, reviewing `src/model.py`) are item 26.
 
 ---
 
 ## Decided
 
+### 25. Scope of error-review preparation — 2026-10-04
+
+"Continue" authorised evidence preparation after the proposed error-analysis step.
+Use the isolated model and label-use exception to select diagnostics, not to tune.
+Keep owner-written src/evaluate.py unchanged. Ground truth is used only for
+evaluation selection; charts receive scored records without source or cluster
+labels. The explanation is owner-owned and is left as a placeholder in the packet.
+The evidence runner reuses the saved central-prior model and verifies its input
+fingerprint. Numbers are persisted under experiment.error_examples in the project
+ledger; packet numbers come from that ledger. Nothing is wired into the main flow.
+
+### 23. Frozen-model perturbation stress test — 2026-10-04
+
+The owner said "continue" after the recommended perturbation of held-out records.
+This authorises an isolated synthetic stress experiment, not main model changes.
+Reuse split seed 42, central prior recall 0.4 and all approved model settings.
+Train once, keep model parameters and tree structures frozen, edit test records
+only, and keep entity identity constant for evaluation.
+
+Experimental scenario assumptions: mild/moderate/severe additional edit rates
+5%/15%/30% for name swaps, DOB offsets and identifier digit substitutions, with
+2%/5%/10% missingness across comparison fields. Missingness takes precedence;
+edit rates apply conditionally to initially nonmissing values not made missing.
+DOB offsets are -7, -3, -1, 1, 3, 7 days. Fixed perturbation seed 20261004.
+These values are exploratory assumptions in stress.yaml, not owner-selected main
+DQ policy or measured real-world error rates. Already missing values remain missing.
+
+Fixed-candidate recall uses all original true candidates as its denominator;
+regenerated-candidate recall includes all true pairs, including blocking losses.
+Splink parameters remain frozen but scoring-population term frequencies are
+recomputed, as in preceding experiments. Score all held-out pairs in memory to
+evaluate the original pairs after edits; never read evaluation labels into scoring.
+Metrics and change counts go into experiment.tree_stress in the project ledger,
+with a separate experimental copy and generated report. No promotion or retraining
+on perturbed labels. This is one reused synthetic-data split and perturbation seed.
+
+### 22. Five-split robustness checks — 2026-10-04
+
+The owner said "proceed" to the recommended next task: repeat the original
+Splink-versus-trees comparison across five entity-separated splits and break down
+performance by identifier and DOB evidence. This continues the isolated label-use
+permission; it does not promote any tree or authorise main-flow changes.
+
+Reproducibility choices: split seeds 42–46, the central approved prior recall 0.4,
+and all original training settings fixed. Sampling and tree seeds remain 42 so
+only entity assignment changes. Report all original cutoffs; summarise at 0.5.
+No validation or test tuning. Subgroups include agreement, disagreement and missing
+on either side, both marginally and jointly. Full true-pair subgroup denominators
+include blocking losses. Repeated splits overlap; pooled counts are appearances,
+not independent observations. Metrics are under experiment.tree_robustness in the
+project ledger, with a separate experimental copy. No perturbation stress test is
+included in this task. Main model config and src/evaluate.py remain unchanged.
+
+### 21. Isolated UCI source-data augmentation — 2026-10-04
+
+The owner approved trying UCI-only, Febrl-only and weighted mixed-data trees after
+the proposed common-feature alignment and validation-only source-weight selection.
+Labels remain restricted to this experimental training/evaluation scope, not main
+Splink training. No changes to src/evaluate.py or the main pipeline were made.
+
+Implementation choices recorded for reproducibility: reuse the previously approved
+entity split, seed and tree limits; six common exact-agreement features (primary
+given-name/surname component, DOB day/month/year, postcode); missing encoded -1;
+retain every UCI match and a deterministic Bernoulli 2% sample of non-matches;
+equal class weight mass within each domain; source/target weight ratios 0.01, 0.1,
+1 and 10, chosen by validation F1 at fixed cutoff 0.5, preferring lower weight on
+ties. These choices are isolated experimental assumptions, not main model policy.
+The raw UCI download is Git-ignored and attributed to its creators under CC BY 4.0.
+All computed results are under experiment.uci_transfer in reports/metrics.json;
+experiments/uci_transfer/report.md reads only that ledger for numbers.
+
+Limitations: Febrl split was previously inspected, so this is exploratory; UCI name
+components and Febrl full names are approximately aligned; the six-feature model
+cannot be directly compared with the earlier five-feature model, which includes
+identifiers and fuzzy-name levels. No UCI held-out performance claim is made.
+
+### 19. Isolated tree experiment settings — approved 2026-10-04
+
+The owner accepted the proposed five-field model, surname TF, DOB and surname EM
+blocks, entity-disjoint 60/20/20 split, seed 42, depth 4, minimum leaf size 20,
+all blocked training pairs with balanced class weights, and pseudo-label cutoff
+0.95. They then approved prior recall 0.40 with sensitivity runs at 0.20 and 0.60.
+The isolated settings are in experiments/tree_comparison/{model,settings}.yaml.
+Both trees use the same five comparison-level features, not raw values or IDs.
+Ground truth is used for entity splitting, supervised training targets and scoring;
+Splink receives no labels. No test-label tuning or validation threshold selection
+was performed. Main configuration and pipeline are unchanged. Results produced
+by the runner are in reports/metrics.json under experiment.tree_comparison;
+the report is generated from that ledger. No model is promoted automatically.
+
+Limitations: one synthetic-data split; existing blocking rules had earlier
+dataset-wide evaluation; tree class weighting means scores are not calibrated;
+Splink held-out term frequencies use the scoring population. Splink warns the
+approved random-pair budget may be too small. No unapproved increase was made.
+
+### 20. Scope and label permission for tree experiments — 2026-10-04
+
+The owner said "Try out both" after being offered (1) a tree trained on Splink
+predictions with truth used for evaluation and (2) a supervised tree trained on
+a separate labelled population. This authorises training labels only for the
+isolated supervised experiment and entity separation for experimental evaluation.
+Labels and source IDs must never be features or enter Splink training. The main
+pipeline, src/model.py, src/evaluate.py and their existing guard rules remain
+unchanged. No model is promoted into the main flow by this authorisation.
+
+
 | Date | Decision | Notes |
 |---|---|---|
+| 2026-10-23 | Raise `u_estimation.max_pairs` from 1,000,000 to 5,000,000 and document the u-contamination limitation | Owner chose to raise the limit and document the contamination; asked for the number, owner chose 5,000,000 (options: keep 1,000,000; raise; open a separate decision on estimating u without contamination; other values offered were 2,000,000 and all 12,497,500 pairs). Owner's reason: [TBD — owner to state]. Basis the owner saw: the thinnest level (`soc_sec_id` within one edit) had few sampled pairs. A label-free check by the agent (queries over all pairs, not pipeline metrics, so no figures recorded here) also indicated that the random sample includes true matches, so u for DOB exact and `soc_sec_id` exact is inflated, by far more for `soc_sec_id`; the larger sample reduces noise but does not remove this bias. Limitation to be stated by the owner in README/RULEBOOK (owner-written prose). Estimating u without the bias (for example EM-estimated u) was not chosen and remains an option. Seed stays 42. |
+| 2026-10-23 | Add a Damerau-Levenshtein (<= 1 edit) level to `postcode_std` and `soc_sec_id_std`, between exact match and else | Owner chose option 2 for both. Options considered: (1) exact and else, unchanged; (2) add a Damerau-Levenshtein <= 1 level; (3) add a plain Levenshtein <= 1 level (misses adjacent digit swaps). Owner's reason: [TBD — owner to state]. Evidence the owner saw: Phase 1 notes record swapped-digit postcodes (label-derived, so not usable to choose levels), and agent-run label-free queries (not pipeline metrics, so no figures recorded here) found one-edit and adjacent-swap differences common for postcode among records sharing a `soc_sec_id`, and fairly common for `soc_sec_id` among records sharing surname and DOB. Anchors are imperfect proxies. Changes `config/model.yaml` from the 2026-10-14 adopted values; the model must be re-run and all Phase 4 results from before this change are superseded. Blocking is unchanged (exact keys). |
+| 2026-10-23 | Keep `date_of_birth_std` as exact match and else only (no near-miss DOB level) | Owner chose option 1. Options considered: (1) exact and else, unchanged; (2) add a Levenshtein-1 level; (3) add an `absolute_date_difference` level. Owner's reason: a near-miss DOB level does not clearly help unless it is checked against the truth labels, which the ruleset does not allow for choosing model settings. Phase 1 profiling showed no DOB corruption other than impossible dates (owner's reading). An agent-run, label-free query (not a pipeline metric, so no figures recorded here) found near-miss DOBs rare among records sharing a `soc_sec_id`. No config change: `config/model.yaml` already holds this choice. |
+| 2026-10-14 | Adopt `experiments/tree_comparison/model.yaml` as the main `config/model.yaml` | Owner said "adopt it". Copied with no value changed: five compared fields, surname term-frequency adjustment, deterministic prior rule surname + DOB + postcode with assumed recall 0.4, 1,000,000 sampled pairs with seed 42, EM blocking rules on DOB and on surname, and reporting thresholds 0.5, 0.9, 0.95 and 0.99. Closes the settings of item 18. Their rationale is owner prose and is item 26. |
 | 2026-10-02 | Sign off Phase 3 closure and advance to Phase 4 | Owner explicitly signed off the closure review and requested the necessary file updates. Phase 3 roadmap and working-plan checklists are complete; AGENTS.md now sets Phase 4. Final rules, input policy, evaluation conventions and RULEBOOK.md section 2 are accepted. This does not select Phase 4 modeling settings. |
 | 2026-10-02 | Resolve item 17: retain all four blocking rules as final | Owner answered yes to retaining surname, date_of_birth, postcode_given_initial and soc_sec_id, and authorized the Phase 3 rulebook section. The existing deduplicated union already uses exactly this set; no subset mechanism is needed. The 99% target remains in config/blocking.yaml. RULEBOOK.md section 2 records the measured results from the current pipeline run. |
 | 2026-10-02 | Approve the proposed Phase 3 baseline variants and blocking experiment | Owner said "continue" after the proposals: retain surname + DOB + postcode; add surname + DOB and DOB + postcode; test exact valid soc_sec_id alongside the three existing blocking candidates. Final blocking selection follows measurement. |
@@ -416,6 +629,50 @@ Phase 3 (`src/pairs.py`, `src/baseline.py`, `src/blocking.py`):
   candidate counts and the reduction ratios need no ground truth. Precision, recall,
   F1 and pair completeness are now computed by `evaluate.py` and persisted by
   the pipeline evaluation stage.
+
+Phase 4 (`src/model.py`):
+
+- **In `run_pipeline.py` since 2026-10-14**, between blocking and evaluation, with a
+  `model_report` stage after evaluation. `tests/test_raw_untouched.py` now redirects the
+  model JSON, chart directory and report paths to its temporary directory and has one
+  new test that checks the project's copies are untouched. The two existing guard tests
+  were not changed. `model.run` resolves its output paths at call time so the redirect
+  works.
+- **The model scores exactly Phase 3's candidate pairs.** The approved
+  `config/blocking.yaml` rules become Splink's `blocking_rules_to_generate_predictions`
+  (`link_type="dedupe_only"`), and the stage refuses to write anything unless the scored
+  pairs equal `blocking_pairs_union`. A smoke run with a throwaway configuration over
+  a copy of the real database passed that check; none of its output was kept.
+- **An empty string is read as missing** in the Splink input, as in Phase 3, so two
+  blanks never agree. No empty string exists in `matching_customers` today (checked
+  2026-10-03), so this changes nothing yet.
+- **Only the columns `config/model.yaml` names go to Splink,** plus `unique_id`. The
+  input has no ground-truth column by construction, and the allowlist keeps it so.
+- **Splink's defaults for everything the config does not name,** including
+  `fix_u_probabilities=True`, `fix_m_probabilities=False` and
+  `fix_probability_two_random_records_match=False` in EM, and `estimate_without_term_frequencies=False`.
+  The prior is set once from the deterministic rules and is not overwritten by EM.
+- **Splink runs on one DuckDB thread.** With several, EM ended in a different last bit
+  on every run on the real data (differences of about 1e-15), which breaks
+  architecture rule 4. The `linker_uid` that Splink stamps into the saved JSON is also
+  pinned (`mdm_phase4`), because it is random otherwise. With both, two runs gave
+  byte-identical model JSON and predictions on the real data, in one process and across
+  processes. On the toy test data the term-frequency chart differed between runs, because
+  Splink picks among equally frequent values in an unstable order; on the real data it
+  was byte-identical across two full pipeline runs, but that is not guaranteed.
+- **A level that training never observed is reported, not refused.** Splink only warns,
+  then scores with a default value for it. The stage lists those levels under
+  `model.untrained_levels` in `reports/metrics.json`; read it after every training run.
+- **Reporting thresholds use `>=`.** `model_pairs_<id>` holds the pairs with
+  `match_probability` at or above the value. The boundary rule for the Phase 5
+  thresholds is a separate decision.
+- **Output locations:** tables `model_predictions` and `model_pairs_<id>` (the stage owns
+  the whole `model_` prefix and drops it before rewriting, like blocking);
+  `models/splink_model.json`; `reports/model_charts/*.html`; metrics under `model.`.
+  `retain_intermediate_calculation_columns` is on so the waterfall chart works.
+- **`pairs.parse_key` names the wrong table in one error message.** It says a missing
+  key is not a column of `std_customers` even when the stage reads `matching_customers`.
+  It is Phase 3 code, so it was left alone.
 
 
 ### Resolved history: item 8 and item 15

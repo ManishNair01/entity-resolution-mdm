@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    #vis.vega-embed {
+      width: 100%;
+      display: flex;
+    }
+
+    #vis.vega-embed details,
+    #vis.vega-embed details summary {
+      position: relative;
+    }
+  </style>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vega@6"></script>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vega-lite@6.4.1"></script>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vega-embed@7"></script>
+</head>
+<body>
+  <div id="vis"></div>
+  <script>
+    (function(vegaEmbed) {
+      var spec = {"config": {"view": {"continuousWidth": 300, "continuousHeight": 300}, "title": {"fontSize": 14}}, "data": {"name": "data-da795280a79fd754584e0ed67be5ad4e"}, "mark": "bar", "encoding": {"tooltip": [{"field": "count_rows", "title": "Count in bin", "type": "quantitative"}], "x": {"axis": {"title": "Match weight"}, "bin": "binned", "field": "splink_score_bin_low", "type": "quantitative"}, "x2": {"field": "splink_score_bin_high"}, "y": {"axis": {"title": "Count of record comparisons in bin"}, "field": "count_rows", "type": "quantitative"}}, "height": 250, "params": [{"name": "mouse_zoom", "select": {"type": "interval", "encodings": ["y"]}, "bind": "scales"}], "title": {"text": "Histogram of match weights", "subtitle": "Use mousewheel to zoom"}, "width": 600, "$schema": "https://vega.github.io/schema/vega-lite/v5.9.3.json", "datasets": {"data-da795280a79fd754584e0ed67be5ad4e": [{"splink_score_bin_low": -22.0, "binwidth": 2, "count_rows": 19627, "splink_score_bin_high": -20.0}, {"splink_score_bin_low": -20.0, "binwidth": 2, "count_rows": 8297, "splink_score_bin_high": -18.0}, {"splink_score_bin_low": -18.0, "binwidth": 2, "count_rows": 4095, "splink_score_bin_high": -16.0}, {"splink_score_bin_low": -16.0, "binwidth": 2, "count_rows": 1340, "splink_score_bin_high": -14.0}, {"splink_score_bin_low": -14.0, "binwidth": 2, "count_rows": 557, "splink_score_bin_high": -12.0}, {"splink_score_bin_low": -12.0, "binwidth": 2, "count_rows": 413, "splink_score_bin_high": -10.0}, {"splink_score_bin_low": -10.0, "binwidth": 2, "count_rows": 72, "splink_score_bin_high": -8.0}, {"splink_score_bin_low": -8.0, "binwidth": 2, "count_rows": 63, "splink_score_bin_high": -6.0}, {"splink_score_bin_low": -6.0, "binwidth": 2, "count_rows": 108, "splink_score_bin_high": -4.0}, {"splink_score_bin_low": -4.0, "binwidth": 2, "count_rows": 13, "splink_score_bin_high": -2.0}, {"splink_score_bin_low": -2.0, "binwidth": 2, "count_rows": 28, "splink_score_bin_high": 0.0}, {"splink_score_bin_low": 0.0, "binwidth": 2, "count_rows": 86, "splink_score_bin_high": 2.0}, {"splink_score_bin_low": 2.0, "binwidth": 2, "count_rows": 21, "splink_score_bin_high": 4.0}, {"splink_score_bin_low": 4.0, "binwidth": 2, "count_rows": 55, "splink_score_bin_high": 6.0}, {"splink_score_bin_low": 6.0, "binwidth": 2, "count_rows": 42, "splink_score_bin_high": 8.0}, {"splink_score_bin_low": 8.0, "binwidth": 2, "count_rows": 183, "splink_score_bin_high": 10.0}, {"splink_score_bin_low": 10.0, "binwidth": 2, "count_rows": 121, "splink_score_bin_high": 12.0}, {"splink_score_bin_low": 12.0, "binwidth": 2, "count_rows": 97, "splink_score_bin_high": 14.0}, {"splink_score_bin_low": 14.0, "binwidth": 2, "count_rows": 493, "splink_score_bin_high": 16.0}, {"splink_score_bin_low": 16.0, "binwidth": 2, "count_rows": 167, "splink_score_bin_high": 18.0}, {"splink_score_bin_low": 18.0, "binwidth": 2, "count_rows": 295, "splink_score_bin_high": 20.0}, {"splink_score_bin_low": 20.0, "binwidth": 2, "count_rows": 348, "splink_score_bin_high": 22.0}, {"splink_score_bin_low": 22.0, "binwidth": 2, "count_rows": 274, "splink_score_bin_high": 24.0}, {"splink_score_bin_low": 24.0, "binwidth": 2, "count_rows": 633, "splink_score_bin_high": 26.0}, {"splink_score_bin_low": 26.0, "binwidth": 2, "count_rows": 421, "splink_score_bin_high": 28.0}, {"splink_score_bin_low": 28.0, "binwidth": 2, "count_rows": 396, "splink_score_bin_high": 30.0}, {"splink_score_bin_low": 30.0, "binwidth": 2, "count_rows": 371, "splink_score_bin_high": 32.0}, {"splink_score_bin_low": 32.0, "binwidth": 2, "count_rows": 642, "splink_score_bin_high": 34.0}, {"splink_score_bin_low": 34.0, "binwidth": 2, "count_rows": 972, "splink_score_bin_high": 36.0}, {"splink_score_bin_low": 36.0, "binwidth": 2, "count_rows": 827, "splink_score_bin_high": 38.0}]}};
+      var embedOpt = {"mode": "vega-lite"};
+
+      function showError(el, error){
+          el.innerHTML = ('<div style="color:red;">'
+                          + '<p>JavaScript Error: ' + error.message + '</p>'
+                          + "<p>This usually means there's a typo in your chart specification. "
+                          + "See the javascript console for the full traceback.</p>"
+                          + '</div>');
+          throw error;
+      }
+      const el = document.getElementById('vis');
+      vegaEmbed("#vis", spec, embedOpt)
+        .catch(error => showError(el, error));
+    })(vegaEmbed);
+
+  </script>
+</body>
+</html>

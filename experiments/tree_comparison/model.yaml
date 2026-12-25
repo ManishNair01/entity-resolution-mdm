@@ -1,0 +1,52 @@
+comparisons:
+  - field: given_name_std
+    levels:
+      - {type: null_level}
+      - {type: exact_match}
+      - {type: jaro_winkler, distance_threshold: 0.95}
+      - {type: jaro_winkler, distance_threshold: 0.85}
+      - {type: else_level}
+  - field: surname_std
+    levels:
+      - {type: null_level}
+      - {type: exact_match, term_frequency_adjustments: true}
+      - {type: jaro_winkler, distance_threshold: 0.95}
+      - {type: jaro_winkler, distance_threshold: 0.85}
+      - {type: else_level}
+  - field: date_of_birth_std
+    levels:
+      - {type: null_level}
+      - {type: exact_match}
+      - {type: else_level}
+  - field: soc_sec_id_std
+    levels:
+      - {type: null_level}
+      - {type: exact_match}
+      - {type: else_level}
+  - field: postcode_std
+    levels:
+      - {type: null_level}
+      - {type: exact_match}
+      - {type: else_level}
+prior:
+  deterministic_rules:
+    - id: strict
+      description: Exact surname, DOB and postcode.
+      keys: [surname_std, date_of_birth_std, postcode_std]
+  recall: 0.4
+u_estimation: {max_pairs: 1000000, seed: 42}
+em:
+  convergence: 0.0001
+  max_iterations: 25
+  blocking_rules:
+    - id: dob
+      description: Train with exact DOB.
+      keys: [date_of_birth_std]
+    - id: surname
+      description: Train with exact surname.
+      keys: [surname_std]
+thresholds:
+  - {id: p50, description: Reporting point, match_probability: 0.5}
+  - {id: p90, description: Reporting point, match_probability: 0.9}
+  - {id: p95, description: Reporting point, match_probability: 0.95}
+  - {id: p99, description: Reporting point, match_probability: 0.99}

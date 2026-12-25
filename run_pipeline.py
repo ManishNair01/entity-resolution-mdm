@@ -1,9 +1,10 @@
 """Run every pipeline stage end to end: raw data -> scorecard.
 
-Phases 0-3: ingest, profile, the data-quality, standardization and age-review stages,
-then the baseline matcher, blocking rules and evaluation. Ground-truth scoring
-stays inside `src/evaluate.py`; its results are saved to reports/metrics.json.
-Later phases append to `STAGES` in order. The guard test
+Phases 0-4: ingest, profile, the data-quality, standardization and age-review stages,
+then the baseline matcher, blocking rules, the Splink model and evaluation. Ground-truth
+scoring stays inside `src/evaluate.py`; its results are saved to reports/metrics.json,
+and the Phase 4 report is generated from that file. Later phases append to `STAGES`
+in order. The guard test
 `tests/test_raw_untouched.py` runs this module, so it must stay runnable against
 an arbitrary DuckDB path.
 
@@ -18,14 +19,30 @@ import argparse
 from functools import partial
 from pathlib import Path
 
-from src import age_review, baseline, blocking, dq_rules, evaluate, ingest, matching_input, profile, standardize
+from src import (
+    age_review,
+    baseline,
+    blocking,
+    dq_rules,
+    evaluate,
+    ingest,
+    matching_input,
+    model,
+    model_report,
+    profile,
+    standardize,
+)
 
 DEFAULT_DB_PATH = ingest.DEFAULT_DB_PATH
 
 
 def run_evaluation(db_path: Path | str) -> dict:
-    """Score configured baseline and blocking tables and persist the results."""
+    """Score configured baseline, blocking and model tables and persist the results."""
     metrics = {
+        "model.pairwise_metrics_by_threshold": {
+            threshold_id: evaluate.pairwise_metrics(db_path, f"{model.PAIRS_PREFIX}{threshold_id}")
+            for threshold_id, _ in model.load_config(model.CONFIG_PATH).thresholds
+        },
         "baseline.pairwise_metrics_by_variant": {
             variant_id: evaluate.pairwise_metrics(
                 db_path, f"{baseline.TABLE_PREFIX}{variant_id}"
@@ -57,7 +74,9 @@ STAGES = [
     ("matching_input", matching_input.run),
     ("baseline", partial(baseline.run, source_table=matching_input.TABLE_NAME)),
     ("blocking", partial(blocking.run, source_table=matching_input.TABLE_NAME)),
+    ("model", model.run),
     ("evaluate", run_evaluation),
+    ("model_report", model_report.run),
 ]
 
 

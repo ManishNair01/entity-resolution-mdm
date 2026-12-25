@@ -13,7 +13,7 @@ import duckdb
 import pytest
 
 import run_pipeline
-from src import ingest, profile
+from src import ingest, model, model_report, profile
 
 
 def fingerprint(db_path) -> tuple[int, str]:
@@ -40,6 +40,10 @@ def ingested_db(tmp_path_factory, request):
     monkeypatch.setattr(ingest, "RAW_SNAPSHOT_PATH", tmp / "febrl3.csv")
     monkeypatch.setattr(profile, "REPORT_PATH", tmp / "profile.md")
     monkeypatch.setattr(profile, "PROBLEMS_PATH", tmp / "problems_observed.md")
+    monkeypatch.setattr(model, "MODEL_JSON_PATH", tmp / "splink_model.json")
+    monkeypatch.setattr(model, "CHARTS_DIR", tmp / "model_charts")
+    monkeypatch.setattr(model_report, "REPORT_PATH", tmp / "model_evaluation.md")
+    monkeypatch.setattr(model_report, "ANALYSIS_PATH", tmp / "model_error_analysis.md")
 
     db_path = tmp / "mdm.duckdb"
     metrics = ingest.run(db_path)
@@ -109,3 +113,21 @@ def test_pipeline_does_not_write_project_reports(ingested_db):
     after = project_report.stat().st_mtime_ns if project_report.exists() else None
     assert after == before, "pipeline run under test touched reports/profile.md"
     assert profile.REPORT_PATH.exists(), "report was not written to the temp directory"
+
+
+def test_pipeline_does_not_write_project_model_outputs(ingested_db):
+    """The model JSON, charts and evaluation report must also land in the temp directory."""
+    db_path, _ = ingested_db
+    project_paths = [
+        profile.PROJECT_ROOT / "models" / "splink_model.json",
+        profile.PROJECT_ROOT / "reports" / "model_evaluation.md",
+        profile.PROJECT_ROOT / "reports" / "model_charts" / "match_weights.html",
+    ]
+    before = [p.stat().st_mtime_ns if p.exists() else None for p in project_paths]
+
+    run_pipeline.run(db_path)
+
+    after = [p.stat().st_mtime_ns if p.exists() else None for p in project_paths]
+    assert after == before, "pipeline run under test touched a project model output"
+    assert model.MODEL_JSON_PATH.exists() and model_report.REPORT_PATH.exists()
+    assert (model.CHARTS_DIR / "match_weights.html").exists()

@@ -1,6 +1,6 @@
 # Working plan — entity resolution and golden records
 
-Updated: 2026-10-02
+Updated: 2026-10-03
 
 This is the execution companion to `project-1-entity-resolution-roadmap.md`,
 especially its ownership table in Section 10.1. `AGENTS.md` remains authoritative.
@@ -16,7 +16,7 @@ Future-phase checkboxes remain planned work, not completed implementation.
 | 1 — Profiling | Profiling code, report and observed-problems file exist | Retain and confirm owner review |
 | 2 — DQ and standardization | Config, engines, age review and tests exist | Retain earlier-stage outputs and guards |
 | 3 — Baseline and blocking | Implemented, evaluated and closed with owner sign-off | Preserve approved rules and acceptance evidence |
-| 4 — Probabilistic matching | Current phase; implementation not started | Resolve comparisons, levels, TF, prior and EM settings |
+| 4 — Probabilistic matching | Current phase; settings adopted 2026-10-14, model trained and evaluated in the pipeline | Owner-written error analysis, review of `src/model.py`, explanation without notes (item 26) |
 | 5–7 — Remaining core | Planned | Execute sequentially after phase gates |
 | 8 — Stewardship UI | Optional roadmap scope | Decide whether to pursue after core completion |
 
@@ -140,12 +140,13 @@ closure sign-off was recorded on 2026-10-02; no Phase 3 stubs remain.
 EM blocks, training/prior choices and error analysis. Owner understands m, u,
 match weights and EM before approving the implementation.
 
-- [ ] Verify API signatures against installed Splink 4.0.17 before coding;
-      do not copy unverified v3 or newer-version calls.
-- [ ] Agent wires approved settings, label-free input, prior estimation,
+- [x] Verify API signatures against installed Splink 4.0.17 before coding;
+      do not copy unverified v3 or newer-version calls. (Done 2026-10-03; the calls
+      are listed in the `src/model.py` docstring.)
+- [x] Agent wires approved settings, label-free input, prior estimation,
       random-sample u estimation and EM using at least two approved blocks.
-- [ ] Predict blocked pairs; persist model settings and generate diagnostic charts.
-- [ ] Owner's evaluator measures precision/recall/F1 across declared thresholds
+- [x] Predict blocked pairs; persist model settings and generate diagnostic charts.
+- [x] Owner's evaluator measures precision/recall/F1 across declared thresholds
       and compares with the baseline, using consistent evaluation scope.
 - [ ] Check saved-model reproducibility and inspect training diagnostics.
 - [ ] Owner explains an observed false positive and false negative with pair

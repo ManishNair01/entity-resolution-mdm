@@ -1,0 +1,103 @@
+# Phase 4 probabilistic-matching settings (Fellegi-Sunter, Splink 4.0.17).
+#
+# Owner-owned (AGENTS.md: "Splink comparisons, comparison levels, term-frequency
+# settings, EM blocking rules"). The engine in src/model.py reads this file and
+# nothing else (AGENTS.md architecture rule 2).
+#
+# Adopted by the owner on 2026-10-14 ("adopt it"): every value below is copied
+# unchanged from experiments/tree_comparison/model.yaml, which the owner approved
+# for the isolated experiments on 2026-10-04 (OPEN-DECISIONS.md item 19). The
+# recall below is a stated prior belief, not a measured one (item 18).
+# Changed by the owner on 2026-10-23: a damerau_levenshtein (<= 1 edit) level was
+# added to soc_sec_id_std and postcode_std, and u_estimation.max_pairs raised from
+# 1,000,000 to 5,000,000 (see Decided in OPEN-DECISIONS.md).
+#
+# Fields are columns of matching_customers, where flagged-invalid values are NULL
+# and (for this stage) an empty string is folded into NULL, so a missing value is
+# never evidence of agreement. Candidate pairs to score come from config/blocking.yaml
+# (the approved Phase 3 union), not from this file.
+#
+# comparisons: one entry per field, each with its ordered comparison levels.
+# The first level that a pair satisfies decides its comparison-vector value, so
+# order them from the most to the least specific: null_level first, else_level last.
+#
+# Level types and the parameters each takes (names are Splink's own):
+#   null_level                 either side missing
+#   exact_match                values equal; optional term_frequency_adjustments
+#   jaro_winkler | jaro | jaccard
+#                              distance_threshold (similarity at or above it)
+#   levenshtein | damerau_levenshtein
+#                              distance_threshold (whole number of edits, at or below it)
+#   absolute_date_difference   input_is_string, threshold, metric, optional datetime_format
+#   else_level                 everything else
+comparisons:
+  - field: given_name_std
+    levels:
+      - {type: null_level}
+      - {type: exact_match}
+      - {type: jaro_winkler, distance_threshold: 0.95}
+      - {type: jaro_winkler, distance_threshold: 0.85}
+      - {type: else_level}
+  - field: surname_std
+    levels:
+      - {type: null_level}
+      - {type: exact_match, term_frequency_adjustments: true}
+      - {type: jaro_winkler, distance_threshold: 0.95}
+      - {type: jaro_winkler, distance_threshold: 0.85}
+      - {type: else_level}
+  - field: date_of_birth_std
+    levels:
+      - {type: null_level}
+      - {type: exact_match}
+      - {type: else_level}
+  - field: soc_sec_id_std
+    levels:
+      - {type: null_level}
+      - {type: exact_match}
+      - {type: damerau_levenshtein, distance_threshold: 1}
+      - {type: else_level}
+  - field: postcode_std
+    levels:
+      - {type: null_level}
+      - {type: exact_match}
+      - {type: damerau_levenshtein, distance_threshold: 1}
+      - {type: else_level}
+
+# prior: step 1 of training, the probability that two random records match.
+# Splink estimates it from deterministic rules that admit very few false
+# positives, scaled up by the recall you ASSUME those rules have. The recall is a
+# prior belief you state and defend; do not read it from evaluate.py (that would
+# use labels to tune the model).
+prior:
+  deterministic_rules:
+    - id: strict
+      description: Exact surname, DOB and postcode.
+      keys: [surname_std, date_of_birth_std, postcode_std]
+  recall: 0.4
+
+# u_estimation: step 2, u-probabilities from random pairs of records.
+u_estimation: {max_pairs: 5000000, seed: 42}
+
+# em: step 3, m-probabilities by expectation maximisation. Needs at least two
+# blocking rules, and every compared field must be left out of at least one of
+# them: a field a rule blocks on is not estimated in that session.
+em:
+  convergence: 0.0001
+  max_iterations: 25
+  blocking_rules:
+    - id: dob
+      description: Train with exact DOB.
+      keys: [date_of_birth_std]
+    - id: surname
+      description: Train with exact surname.
+      keys: [surname_std]
+
+# thresholds: match probabilities at which Phase 4 reports precision and recall.
+# A pair is declared a match when match_probability is greater than or equal to the
+# value. These are evaluation points, not the Phase 5 auto-merge/review/non-match
+# thresholds. Each id names the table model_pairs_<id> and the metrics key.
+thresholds:
+  - {id: p50, description: Reporting point, match_probability: 0.5}
+  - {id: p90, description: Reporting point, match_probability: 0.9}
+  - {id: p95, description: Reporting point, match_probability: 0.95}
+  - {id: p99, description: Reporting point, match_probability: 0.99}
